@@ -74,7 +74,7 @@ describe("tokenStore", () => {
 		expect(store.getOrCreateActiveToken()).toBe(token)
 	})
 
-	it("rejects unknown tokens, including different-length ones", async () => {
+	it("rejects unknown tokens, including different-length and non-ASCII ones", async () => {
 		const store = await load()
 		const token = store.generateToken()
 		store.storeToken(token)
@@ -82,6 +82,7 @@ describe("tokenStore", () => {
 		expect(store.isKnownToken(`${token.slice(0, -1)}x`)).toBe(false)
 		expect(store.isKnownToken("short")).toBe(false)
 		expect(store.isKnownToken("")).toBe(false)
+		expect(store.isKnownToken("🔐")).toBe(false)
 	})
 
 	it("does not duplicate a token that is stored twice", async () => {
