@@ -95,12 +95,9 @@ function purgeExpired(): void {
 
 /** Constant-time string comparison to prevent timing attacks. */
 function timingSafeEqual(a: string, b: string): boolean {
-	if (a.length !== b.length) return false
-	try {
-		return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b))
-	} catch {
-		return false
-	}
+	const aDigest = crypto.createHash("sha256").update(a).digest()
+	const bDigest = crypto.createHash("sha256").update(b).digest()
+	return crypto.timingSafeEqual(aDigest, bDigest)
 }
 
 /**
