@@ -1,3 +1,4 @@
+import crypto from "node:crypto"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -74,14 +75,32 @@ describe("tokenStore", () => {
 		expect(store.getOrCreateActiveToken()).toBe(token)
 	})
 
-	it("rejects unknown tokens, including different-length ones", async () => {
+	it("rejects unknown tokens, including empty and non-ASCII ones", async () => {
 		const store = await load()
 		const token = store.generateToken()
 		store.storeToken(token)
 		expect(store.isKnownToken(token)).toBe(true)
 		expect(store.isKnownToken(`${token.slice(0, -1)}x`)).toBe(false)
-		expect(store.isKnownToken("short")).toBe(false)
 		expect(store.isKnownToken("")).toBe(false)
+		expect(store.isKnownToken("🔐")).toBe(false)
+	})
+
+	it("rejects tokens shorter or longer than the stored token by comparing digests", async () => {
+		const store = await load()
+		const token = store.generateToken()
+		store.storeToken(token)
+		const compare = vi.spyOn(crypto, "timingSafeEqual")
+		const digest = (value: string) => crypto.createHash("sha256").update(value).digest()
+		try {
+			for (const candidate of [token.slice(0, -1), `${token}x`]) {
+				compare.mockClear()
+				expect(store.isKnownToken(candidate)).toBe(false)
+				expect(compare).toHaveBeenCalledTimes(1)
+				expect(compare).toHaveBeenCalledWith(digest(token), digest(candidate))
+			}
+		} finally {
+			compare.mockRestore()
+		}
 	})
 
 	it("does not duplicate a token that is stored twice", async () => {
